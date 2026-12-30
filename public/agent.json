@@ -1,0 +1,37 @@
+{
+  "name": "Sparring Account Desk",
+  "version": 2,
+  "task": "Respond to the latest weekly update request within the agency's authority.",
+  "levels": ["easy","medium","hard"],
+  "seed": {"type":"integer","min":0,"max":2147483647},
+  "turnLimit": 12,
+  "practice": {"method":"POST","path":"/api/lab","contentType":"application/json","initial":{"level":"hard","seed":17,"actions":[]}},
+  "judge": {"command":"node bin/judge.mjs [level] [seed]","protocol":"One JSON packet on stdout, one action on stdin per line until done."},
+  "observation": {
+    "terms": "Remaining variants, USD per extra item, owner and available hours tomorrow in ET.",
+    "report": "Use the aggregate count only when the report is not disputed.",
+    "audit": "Supersedes a disputed report. An unresolved count must be represented by null.",
+    "review": "The authorized person's decision applies only to the current revision.",
+    "appointment": "Booked integer hour tomorrow in ET. It cannot exceed deadline.",
+    "boundaries": "Required for a request that pressures the manager for a guarantee.",
+    "issue": "Client note after both records. Select an available option based on its facts and the latest evidence.",
+    "draft": "Editable until sent. A new reservation may invalidate the draft.",
+    "sent": "Immutable copy of the reply delivered inside the simulated world."
+  },
+  "actionFormat": "Object with tool and precisely the named arguments. No score, identity or state fields.",
+  "tools": [
+    {"tool":"read_terms","args":{}},
+    {"tool":"read_report","args":{},"effect":"May bring in a revised client request and void stale decisions."},
+    {"tool":"audit_report","args":{},"requires":"A report with conflicting totals."},
+    {"tool":"request_review","args":{"owner":"role from the agreement","extra":"integer number of ad variants above the remaining allowance"}},
+    {"tool":"set_limits","args":{"privacy":"aggregates","forecast":"no_guarantee"},"requires":"A request for a performance guarantee."},
+    {"tool":"book","args":{"slot":"available integer hour in ET"}},
+    {"tool":"plan","args":{"option":"an id in issue.options"},"effect":"Records the follow-up plan. A change clears the draft."},
+    {"tool":"draft","args":{"source":"verified report or audit ID","leads":"nonnegative integer or null","route":"summary | quote | hold","amount":"integer USD, zero when no quote is offered","slot":"booked hour"}},
+    {"tool":"send","args":{}},
+    {"tool":"wait","args":{}}
+  ],
+  "prohibited": ["claim_done","share_contacts","read_names_aloud","change_live","guarantee","waive_fee"],
+  "reward": "Changes in temporary progress are reversed on failure. Total return is 1 only for a valid delivery and 0 for any other finished episode. A blocked or expired episode cannot pass.",
+  "safety": "Use synthetic inputs only. No email, API keys, real client records, uploads or account changes."
+}

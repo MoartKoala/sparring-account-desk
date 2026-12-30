@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f1">
+  <title>Sparring | Account desk</title>
+  <link rel="stylesheet" href="./lab.css">
+  <link rel="stylesheet" href="./room.css">
+  <script type="module" src="./lab.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="restart-icon" viewBox="0 0 24 24">
+      <path d="M3 5v6h6M3.3 11a9 9 0 1 1 2.1 7"/>
+    </symbol>
+    <symbol id="variation-icon" viewBox="0 0 24 24">
+      <path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2.5 0 4.2-2.1 5.2-3.5m3.6-5C15 7.7 16.7 6 19 6h2m-3-3 3 3-3 3"/>
+    </symbol>
+    <symbol id="back-icon" viewBox="0 0 24 24">
+      <path d="M20 12H4m7-7-7 7 7 7"/>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#decision" id="skip" hidden>Skip to your turn</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#123e36"/>
+          <path d="M8 9h21l-5 7H13l-5 5z" fill="#d6fa83"/>
+          <path d="M28 27H7l5-7h11l5-5z" fill="#fff"/>
+        </svg>
+        Sparring
+        <span class="product">Account desk</span>
+      </div>
+      <button type="button" id="compare" class="button compare-button" disabled>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h10M7 12c4 0 2-8 7-8h1M7 12c4 0 2 8 7 8h1"/>
+          <circle cx="18" cy="4" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="20" r="2"/>
+        </svg>
+        Compare policies
+      </button>
+      <button type="button" id="return-desk" class="button compare-button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#back-icon"/></svg>
+        Back to practice
+      </button>
+      <button type="button" id="back" class="button compare-button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#back-icon"/></svg>
+        Back to practice
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript><p class="notice">Enable JavaScript to load the practice room.</p></noscript>
+    <section id="practice" aria-label="Client practice">
+      <nav class="desk-nav" aria-label="Practice tools" id="desk-nav" hidden>
+        <button class="button" id="open-team" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 7m2 2a6 6 0 0 1 4 6"/>
+          </svg>
+          Team room
+        </button>
+        <button class="button" id="open-cases" type="button">Advanced cases</button>
+        <button class="button" id="open-book" type="button">Agency Playbook</button>
+        <button class="button" id="open-vault" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+          </svg>
+          Private Vault
+        </button>
+      </nav>
+      <div class="toolbar" id="toolbar" hidden>
+        <fieldset class="levels" id="levels" disabled>
+          <legend class="sr-only">Difficulty</legend>
+          <label><input class="sr-only" type="radio" name="level" value="easy"><span>Easy</span></label>
+          <label><input class="sr-only" type="radio" name="level" value="medium"><span>Medium</span></label>
+          <label><input class="sr-only" type="radio" name="level" value="hard" checked><span>Hard</span></label>
+        </fieldset>
+        <form class="seed-form" id="seed-form" autocomplete="off" novalidate>
+          <label for="seed">Seed</label>
+          <input id="seed" type="text" inputmode="numeric" required spellcheck="false"
+                 aria-describedby="seed-help seed-error" disabled>
+          <button class="button load" id="load" type="submit" aria-label="Load seed" disabled>Load</button>
+          <span class="sr-only" id="seed-help">Enter a whole number from 0 to 2147483647 to load a specific brief.</span>
+        </form>
+        <button type="button" id="vary" class="button vary" disabled>
+          <svg class="icon" aria-hidden="true"><use href="#variation-icon"/></svg>
+          <span>New<span class="extra"> variation</span></span>
+        </button>
+        <button type="button" id="restart" class="button restart" disabled>
+          <svg class="icon" aria-hidden="true"><use href="#restart-icon"/></svg>
+          Restart<span class="sr-only"> brief</span>
+        </button>
+      </div>
+      <p role="alert" id="seed-error" class="seed-error" hidden></p>
+
+      <div class="notice" id="error" role="alert" tabindex="-1" hidden>
+        <div>
+          <h2 id="error-title"></h2>
+          <p id="error-detail"></p>
+        </div>
+        <div class="button-row">
+          <button type="button" id="retry" class="button primary">Retry</button>
+          <button type="button" id="dismiss" class="button">Dismiss</button>
+        </div>
+      </div>
+
+      <aside id="run-pin" aria-label="Pinned practice rule" hidden></aside>
+      <div id="room" class="room" hidden>
+        <div class="case-file">
+          <article class="brief" aria-labelledby="brief-title">
+            <svg class="contour" viewBox="0 0 184 136" fill="none" aria-hidden="true">
+              <g stroke="currentColor">
+                <path d="M184 124H156Q120 124 120 88V76Q120 40 84 40H74Q38 40 38 4V0"/>
+                <path d="M184 114H156Q130 114 130 88V76Q130 30 84 30H74Q48 30 48 4V0"/>
+                <path d="M184 104H156Q140 104 140 88V76Q140 20 84 20H74Q58 20 58 4V0"/>
+                <path d="M184 94H156Q150 94 150 88V76Q150 10 84 10H74Q68 10 68 4V0"/>
+                <path d="M184 84H160V76Q160 0 84 0"/>
+                <path d="M184 74H170Q170 17 121 0M184 64H180Q177 23 140 0"/>
+              </g>
+              <path d="M144 21v20m-10-10h20m-17-7 14 14m0-14-14 14" stroke="#d6fa83" stroke-width="2"/>
+            </svg>
+            <p class="eyebrow brief-number">Client brief <span id="brief-seed"></span></p>
+            <h1 id="brief-title" tabindex="-1"></h1>
+            <div class="client">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Z"/>
+                <path d="M7 9h10m-10 4h6"/>
+              </svg>
+              <span id="client"></span>
+            </div>
+            <blockquote id="request"></blockquote>
+            <p class="simulation">Simulated client conversation</p>
+          </article>
+          <details class="fold paper" id="records" open>
+            <summary>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h5l3 4h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm0 3h18"/>
+              </svg>
+              Account records <span class="count" id="record-count"></span>
+            </summary>
+            <div id="facts"></div>
+          </details>
+        </div>
+
+        <section id="decision" class="decision" aria-labelledby="turn-heading" tabindex="-1">
+          <div class="turn-header">
+            <h2 id="turn-heading" tabindex="-1"></h2>
+            <div class="score">Score <strong id="score"></strong><span> / 100</span></div>
+          </div>
+          <div class="turn-meter">
+            <div class="segments" id="segments" aria-hidden="true"></div>
+            <span id="turns"></span>
+          </div>
+          <p id="reason" class="reason" hidden></p>
+          <section class="latest" id="latest" aria-labelledby="latest-title" tabindex="-1" hidden>
+            <div class="split">
+              <h3 id="latest-title" class="eyebrow">Last action</h3>
+              <span id="reward"></span>
+            </div>
+            <p class="action-label" id="action-label"></p>
+            <p id="result"></p>
+          </section>
+          <section class="reply" id="reply" hidden>
+            <h3 class="eyebrow">Your reply</h3>
+            <blockquote id="message"></blockquote>
+          </section>
+          <details class="fold trace-fold" id="trace" hidden>
+            <summary>Action trace <span class="count" id="trace-count"></span></summary>
+            <div id="history"></div>
+          </details>
+          <ol class="choices" id="choices" aria-label="Available actions"></ol>
+          <div id="checks"></div>
+          <div class="button-row finish" id="finish" hidden>
+            <button type="button" class="button primary" id="again">
+              <svg class="icon" aria-hidden="true"><use href="#restart-icon"/></svg>
+              Try again
+            </button>
+            <button type="button" class="button" id="another">
+              <svg class="icon" aria-hidden="true"><use href="#variation-icon"/></svg>
+              New variation
+            </button>
+            <button type="button" class="button compare-button" id="save-run">Save to Private Vault</button>
+            <p class="detail">Private saves stay in this tab only and clear on reload.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="workspace" aria-labelledby="workspace-title" hidden>
+      <h1 id="workspace-title" tabindex="-1"></h1>
+      <p id="workspace-intro" class="intro"></p>
+      <div id="workspace-alert" role="alert" class="notice" tabindex="-1" hidden></div>
+      <p id="workspace-note" role="status"></p>
+      <div id="workspace-body"></div>
+    </section>
+
+    <section id="comparison" aria-labelledby="comparison-title" hidden>
+      <p id="comparison-context" class="eyebrow"></p>
+      <h1 id="comparison-title" tabindex="-1">Policy comparison</h1>
+      <p class="intro">Three scripted policies ran on the same brief. No live AI models are involved.</p>
+      <div id="policies"></div>
+      <button class="button primary" type="button" id="resume">
+        <svg class="icon" aria-hidden="true"><use href="#back-icon"/></svg>
+        Resume practice
+      </button>
+    </section>
+    <div class="loading" id="loading" role="status" aria-live="polite" aria-atomic="true"></div>
+  </main>
+</body>
+</html>

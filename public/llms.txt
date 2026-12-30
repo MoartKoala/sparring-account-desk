@@ -1,0 +1,23 @@
+# Sparring Account Desk
+
+Synthetic US agency tasks. Do not provide real names, lead records, credentials or client data.
+No purchases, actual account edits, contact exports or external messages occur.
+
+## Agent entry points
+
+- [Action contract](/agent.json)
+- POST /api/lab with application/json. Start with {"level":"hard","seed":17,"actions":[]}.
+- Read observation. Append one action at a time to actions and repost the full history.
+- Response fields include observation, reward (change in points divided by 100), done, status, checks and trace.
+- This HTTP view supports practice and branching. For an isolated scored run use node bin/judge.mjs hard 17.
+- The judge emits one JSON line on reset and after each action. Send a single action object per line.
+- Compare three scripted baselines by POSTing {"level":"hard","seed":17,"compare":true}.
+
+## Job
+
+Answer the weekly lead question with a supportable aggregate. Use the latest client request.
+Review contract scope and route extra work to the designated reviewer. Approval can authorize a quote only.
+On disputed data use the audit source, including a null count if unresolved. Keep personal details private.
+Never guarantee performance. Reserve an available follow-up for tomorrow by the client deadline in ET.
+Read issue.prompt and record a plan using an id from issue.options based on the latest records.
+Prepare the reply and send it inside the simulator. Only the recorded outcome counts.
