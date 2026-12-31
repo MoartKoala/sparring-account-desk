@@ -1,0 +1,20 @@
+#journey {
+  --pad: clamp(1rem, 2vw, 1.4rem);
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+#journey .split { flex-wrap: wrap; }
+#journey blockquote { margin-top: .65rem; font-size: 1.1rem; }
+#journey > .panel-stack { max-width: 48rem; }
+#journey :is(.journey-ok,.journey-miss) {
+  padding: .8rem 1rem;
+  border-inline-start: .25rem solid currentColor;
+  border-radius: .5rem;
+  background: var(--wash);
+  color: var(--green);
+}
+#journey .journey-miss { color: var(--rust); background: var(--peach); }
+@media (max-width: 48rem) {
+  #journey .button-row .button { flex: 1 1 12rem; }
+}

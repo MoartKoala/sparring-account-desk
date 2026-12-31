@@ -89,3 +89,20 @@
   #open-vault { margin-left: 0; }
   .panel > .button, .routing .button { justify-self: stretch; }
 }
+
+.rule-summary { display: grid; gap: .35rem; }
+.rule-summary .eyebrow, .rule-summary p { margin: 0; }
+.policy-effect { font-size: .93rem; font-weight: 650; color: var(--forest); }
+.routing .detail { grid-column: 1 / -1; }
+#workspace :is(select, input, button), .desk-nav .button {
+  min-width: min(100%, 44px);
+  min-height: max(44px, 2.8rem);
+  max-width: 100%;
+}
+#workspace :is(.field, .panel, .panel-stack, .team-columns, .routing, .rule-summary) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 24rem) {
+  .desk-nav { grid-template-columns: 1fr; }
+}

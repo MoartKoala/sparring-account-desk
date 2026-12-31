@@ -55,3 +55,19 @@ The learner explores unseen options first, then prefers the best mean return in 
 **Inspect the miss.** Open Medium seed 50036. Five variants minus three covered leaves two at $100 each. The $200 total fits the $200 budget exactly. The learned policy proposed a smaller brief and failed the plan check. The reviewer put production on hold. Discussing the full brief is still permitted. Reproduce the failure with the learning command and compare the separate scripted policy using `npm run compare -- medium 50036`.
 
 The experiment measures only the final plan choice in the same twelve synthetic families. The engineered comparisons encode task knowledge. Success here does not establish general negotiation skill, model reliability, or transfer to unfamiliar client requests.
+
+## SEEN · Training composition, December 31, 2026
+
+Run `node bin/curriculum.mjs` with Node 24. Add `--json` for the selected seeds and all misses. The three schedules use the same contextual learner, earliest appointment and 128 scored episodes at each level. Only the plan is learned. The experiment freezes the policy before testing.
+
+| Training schedule | Scored episodes | Extra candidates inspected | Misses in block 1 | Misses in block 2 | Separate equality misses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original sequence | 384 | 0 | 15/1,536 | 11/1,536 | 87/1,185 |
+| Spread | 384 | 0 | 3/1,536 | 2/1,536 | 13/1,185 |
+| Balanced | 384 | 11,904 | 0/1,536 | 0/1,536 | 1/1,185 |
+
+Per difficulty, the original schedule starts at 10000. Spread takes every 31st candidate starting at 10017. Balanced groups the 4,096 candidates from 10000 through 14095 by the observed context before deciding, then takes turns across groups. Both test blocks use 512 consecutive seeds per level starting at 931200 and 1718400. The separate check screens 4,096 seeds per level starting at 2182400 for exact equality. Its outcomes are excluded from both blocks.
+
+**INFERRED** Wider coverage of equality cases may explain the improvement. All three schedules made zero mistakes on the 2,784 non-equality cases in the two main blocks. The extra inspection cost matters when obtaining observations is expensive.
+
+**UNKNOWN** This test cannot establish savings in total compute or transfer to new families. It measures neither human learning nor the separate three-meeting coaching exercise.

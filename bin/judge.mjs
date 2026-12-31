@@ -4,7 +4,10 @@ import {getTask} from './args.mjs';
 
 // One process, one episode. Only actions come in. No dynamic code imports or replay overrides.
 async function judge() {
-  const session=createEpisode(getTask(process.argv.slice(2)));
+  const args=process.argv.slice(2);
+  const requireCapacity=args.at(-1)==='--capacity';
+  if (requireCapacity) args.pop();
+  const session=createEpisode(getTask(args),{requireCapacity});
   const print = value => process.stdout.write(JSON.stringify(value)+'\n');
   print(session.read());
   const reader=createInterface({input:process.stdin,terminal:false,crlfDelay:Infinity});

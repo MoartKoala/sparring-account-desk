@@ -1,4 +1,4 @@
-import { createTeam, createVault, casebook, topics } from "./team-state.js";
+import { createTeam, createVault, casebook, topics, topicRule } from "./team-state.js";
 
 const $ = id => document.getElementById(id);
 const roles = ["Account director", "Reporting lead", "Client services lead"];
@@ -37,7 +37,20 @@ function focus(el) {
   el.scrollIntoView({ block: "nearest" });
 }
 
-export function setupRoom({ current, load }) {
+function policy(rule) {
+  if (rule.suspended) return "Under review · Suspended. Only the standard practice requirements apply.";
+  const effect = rule.requireCapacity
+    ? "Required · Check capacity before offering extra work. Approval is still required."
+    : "Advisory only · Does not affect your score.";
+  return rule.underReview ? "Under review · Still in effect. " + effect : effect;
+}
+
+function ruleSummary(rule) {
+  return node("div", "rule-summary", label(rule.title + " · Topic v" + rule.version),
+    node("p", "policy-effect", policy(rule)), ...(rule.suspended ? [] : [node("p", "", rule.text)]));
+}
+
+export function setupRoom({ current, load, restore }) {
   const team = createTeam();
   const vault = createVault();
   const body = $("workspace-body");
@@ -78,6 +91,10 @@ export function setupRoom({ current, load }) {
   function enter(trigger, render) {
     origin = trigger;
     scroll = window.scrollY;
+    openWorkspace(render);
+  }
+
+  function openWorkspace(render) {
     $("practice").hidden = $("skip").hidden = $("compare").hidden = true;
     $("workspace").hidden = back.hidden = false;
     attempt(render);
@@ -89,6 +106,7 @@ export function setupRoom({ current, load }) {
 
   function leave() {
     $("workspace").hidden = back.hidden = true;
+    restore?.();
     $("practice").hidden = $("compare").hidden = false;
     $("skip").hidden = !current();
     body.replaceChildren();
@@ -97,8 +115,17 @@ export function setupRoom({ current, load }) {
   }
 
   function start(data) {
-    leave();
-    load(data);
+    // Do not focus or reveal the previous practice while the new one loads.
+    $("workspace").hidden = back.hidden = true;
+    body.replaceChildren();
+    const { level, seed, actions = [], pin } = data;
+    load({ level, seed, actions, pin });
+  }
+
+  function returnToWorkspace() {
+    // A replay may have started in the Vault after "Save to Private Vault".
+    // Returning there must not create a second save.
+    openWorkspace(origin.id === "save-run" ? privateVault : controls[origin.id]);
   }
 
   function cases() {
@@ -114,11 +141,11 @@ export function setupRoom({ current, load }) {
 
   function rules({ version, rules }) {
     const list = node("div", "rule-list");
-    for (const rule of [...rules].sort((a, b) => b.version - a.version)) {
-      list.append(node("div", "", label("v" + rule.version + " · " + rule.title), node("p", "", rule.text)));
-    }
-    if (!rules.length) list.append(detail("Resolve a decision to publish the first rule."));
-    return card(node("h2", "", "Agency Playbook · v" + version), list);
+    const general = rules.find(rule => rule.topic === "general");
+    for (const rule of rules) if (rule !== general) list.append(ruleSummary(rule));
+    if (!list.childElementCount) list.append(detail("Resolve a decision to publish the first topic rule."));
+    return card(node("h2", "", "Agency Playbook · v" + version), list,
+      node("div", "pinned", label("General updates · " + general.title), node("p", "", general.text)));
   }
 
   function playbook() {
@@ -133,9 +160,9 @@ export function setupRoom({ current, load }) {
 
   function save() {
     const { level, seed, actions, pin } = current();
-    vault.save({ level, seed, actions, pin });
+    const record = vault.save({ level, seed, actions, pin });
     privateVault();
-    note.textContent = "Practice saved in this tab.";
+    note.textContent = "Practice saved as " + record.id + " in this tab.";
     focus(note);
   }
 
@@ -161,20 +188,34 @@ export function setupRoom({ current, load }) {
           row.replaceChildren(replay, remove);
           remove.focus();
         });
-        row.replaceChildren(cancel, button("Confirm deletion", () => {
+        cancel.setAttribute("aria-label", "Cancel deletion of " + context);
+        const confirm = button("Confirm deletion · " + record.id, () => {
           vault.remove(record.id);
           privateVault();
-          note.textContent = "Saved practice deleted.";
+          note.textContent = "Saved practice " + record.id + " deleted.";
           focus(note);
-        }, "delete-save"));
+        }, "delete-save");
+        confirm.setAttribute("aria-label", "Confirm deletion of " + context);
+        row.replaceChildren(cancel, confirm);
         cancel.focus();
       }, "delete-save");
+      row.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !row.contains(remove)) {
+          event.preventDefault();
+          row.firstElementChild.click();
+        }
+      });
       remove.setAttribute("aria-label", "Delete " + context);
       row.append(replay, remove);
       list.append(card(node("h3", "", record.title),
-        detail(record.level + " · Seed " + record.seed + " · Turns " + record.turns), row));
+        detail(record.id + " · " + record.level + " · Seed " + record.seed + " · Turns " + record.turns), row));
     }
     show("Private Vault", "Private saves stay in this tab only and clear on reload.", list);
+  }
+
+  function decisionUpdate(result, message) {
+    teamRoom(result.huddleId);
+    note.textContent = topicFor(result.topic).title + " · " + result.id + " · " + message;
   }
 
   function routeForm(huddle, decision) {
@@ -186,25 +227,39 @@ export function setupRoom({ current, load }) {
     due.max = localDate(30);
     due.value = decision && decision.due >= due.min ? decision.due : localDate(1);
     const prior = edits.get(huddle.id);
-    if (prior) {
+    if (prior?.role) {
       owner.value = prior.role;
       due.value = prior.due;
     }
-    const keep = () => edits.set(huddle.id, { role: owner.value, due: due.value });
+    const reopen = decision?.status === "resolved";
+    const pending = reopen && select([["keep", "Keep in effect"], ["suspend", "Suspend rule"]], prior?.pending ?? "keep");
+    const keep = () => edits.set(huddle.id, {
+      ...edits.get(huddle.id), role: owner.value, due: due.value, pending: reopen ? pending.value : undefined
+    });
     owner.addEventListener("change", keep);
     due.addEventListener("input", keep);
-    const reopen = decision?.status === "resolved";
+    if (reopen) pending.addEventListener("change", keep);
     const name = !decision ? "Request decision" : reopen ? "Reopen decision" : "Update routing";
     const submit = button(name, () => {
       if (!due.reportValidity()) return;
       const role = owner.value;
+      const suspend = reopen && pending.value === "suspend";
       const result = decision
-        ? team.change(decision.id, decision.revision, actor, reopen ? "reopen" : "route", { role, due: due.value })
+        ? team.change(decision.id, decision.revision, actor, reopen ? "reopen" : "route", { role, due: due.value, suspend })
         : team.route(huddle.id, role, due.value);
-      edits.delete(huddle.id);
-      teamRoom(result.huddleId);
+      const choice = edits.get(huddle.id)?.choice;
+      if (choice && !reopen) edits.set(huddle.id, { choice });
+      else edits.delete(huddle.id);
+      const status = reopen
+        ? "Reopened for review. Topic v" + result.baseVersion + (suspend ? " suspended." : " remains in effect.")
+        : decision ? "Routing updated. Open." : "Decision opened.";
+      decisionUpdate(result, status + " " + role + " · Due " + result.due + ".");
     }, "primary");
-    return node("div", "routing", field("Owner role", owner), field("Due date", due), submit);
+    const form = node("div", "routing", field("Owner role", owner), field("Due date", due));
+    if (reopen) form.append(field("During review · new practices", pending),
+      detail("Suspension pauses the team rule only. Contract and safety limits still apply."));
+    form.append(submit);
+    return form;
   }
 
   function discussion(huddle) {
@@ -214,35 +269,76 @@ export function setupRoom({ current, load }) {
   }
 
   function pinned(huddle) {
-    return node("div", "pinned", label("Huddle pinned · Playbook v" + huddle.version),
-      node("p", "", huddle.rule || "No rule published for this focus yet."));
+    const heading = "Huddle pinned · Playbook v" + huddle.version;
+    if (!huddle.topicVersion) return node("div", "pinned", label(heading), detail("No topic rule yet."));
+    return node("div", "pinned", label(heading + " · Topic v" + huddle.topicVersion),
+      detail(policy(huddle)), ...(huddle.suspended ? [] : [node("p", "", huddle.rule)]));
   }
 
-  function entry(huddle, decision) {
+  function entry(huddle, decision, latest) {
     const topic = topicFor(decision.topic);
     const resolved = decision.status === "resolved";
+    const currentDecision = latest?.decisionId === decision.id;
+    const conflict = decision.baseVersion !== (latest?.version ?? 0);
+    const status = resolved ? "Resolved · v" + decision.baseVersion
+      : currentDecision ? "Under review" : conflict ? "Open · Review needed" : "Open";
     const events = node("ol", "events");
     for (const event of decision.history) events.append(node("li", "", event));
-    const panel = card(node("div", "split", label(huddle.title),
-      node("span", "decision-badge", resolved ? "Resolved" : "Open")),
+    const heading = huddle.title + " · " + decision.id;
+    const panel = card(node("div", "split", label(heading),
+      node("span", "decision-badge", status)),
       node("h3", "", decision.question),
       node("p", "", decision.role + " · Due " + decision.due),
       pinned(huddle), fold("Events · " + decision.history.length, events));
+    panel.setAttribute("aria-label", heading + " · " + status);
+    if (latest) panel.append(ruleSummary(latest));
     if (resolved) {
+      if (!currentDecision) panel.append(detail("Replaced by " + latest.decisionId + ". Retry uses the latest rule."));
       panel.append(button("Retry related task", () => start(topic), "primary"));
-      if (actor === "owner") panel.append(fold("Reopen decision", routeForm(huddle, decision)));
-    } else {
-      panel.append(fold("Change routing", routeForm(huddle, decision)),
-        node("div", "proposal", label("Proposed rule"), node("p", "", topic.rule)));
-      if (actor === "owner") {
-        panel.append(button("Resolve and publish rule", () => {
-          team.change(decision.id, decision.revision, actor, "resolve");
-          edits.delete(huddle.id);
-          teamRoom(huddle.id);
-          note.textContent = "Rule published. New practices will use the updated playbook.";
-        }, "primary"));
-      } else panel.append(detail("Switch to Owner to resolve and publish."));
+      if (actor === "owner" && currentDecision) panel.append(fold("Reopen decision", routeForm(huddle, decision)));
+      return panel;
     }
+    panel.append(fold("Change routing", routeForm(huddle, decision)));
+    if (latest?.underReview && !currentDecision) {
+      panel.append(detail("Finish the review in " + latest.decisionId + " before publishing another rule."));
+      return panel;
+    }
+    if (conflict) {
+      panel.append(detail(latest.decisionId + " changed this topic. Review the new rule before publishing."));
+      if (actor === "owner") panel.append(button("Acknowledge topic v" + latest.version, () => {
+        const result = team.change(decision.id, decision.revision, actor, "review", { version: latest.version });
+        const draft = edits.get(huddle.id);
+        if (draft) delete draft.choice;
+        decisionUpdate(result, "Open. Reviewed topic v" + latest.version + ". Ready to publish.");
+      }));
+      else panel.append(detail("Switch to Owner to review the change."));
+      return panel;
+    }
+    const proposal = node("div", "proposal", label("Proposed rule"), node("p", "", topic.rule));
+    panel.append(proposal);
+    if (actor !== "owner") {
+      panel.append(detail("Switch to Owner to resolve and publish."));
+      return panel;
+    }
+    const choice = select([["advice", "Advisory only"], ["capacity", "Require capacity check"]],
+      edits.get(huddle.id)?.choice ?? (latest?.requireCapacity ? "capacity" : "advice"));
+    const effect = detail("");
+    const preview = () => { effect.textContent = policy({ requireCapacity: choice.value === "capacity" }); };
+    if (topic.level !== "easy") {
+      choice.addEventListener("change", () => {
+        edits.set(huddle.id, { ...edits.get(huddle.id), choice: choice.value });
+        preview();
+      });
+      proposal.append(field("Decision type", choice));
+    }
+    preview();
+    proposal.append(effect);
+    panel.append(button("Resolve and publish rule", () => {
+      const requireCapacity = choice.value === "capacity";
+      const result = team.change(decision.id, decision.revision, actor, "resolve", { requireCapacity });
+      edits.delete(huddle.id);
+      decisionUpdate(result, "Resolved. Published topic v" + result.baseVersion + ". " + policy({ requireCapacity }));
+    }, "primary"));
     return panel;
   }
 
@@ -260,7 +356,11 @@ export function setupRoom({ current, load }) {
       card(field("Simulated role", role),
         detail("Facilitators can change routing. Only owners can publish or reopen decisions.")),
       card(node("h2", "", "Huddle"), field("Focus", pick),
-        button("Start huddle", () => teamRoom(team.start(pick.value).id), "primary")),
+        button("Start huddle", () => {
+          const huddle = team.start(pick.value);
+          teamRoom(huddle.id);
+          note.textContent = huddle.title + " · Huddle started. Discussing.";
+        }, "primary")),
       fold("Agency Playbook · v" + state.version, rules(state)));
     const tracker = node("div", "panel-stack");
     let active;
@@ -273,7 +373,7 @@ export function setupRoom({ current, load }) {
     if (!state.decisions.length) tracker.append(detail("Request a decision in a huddle to track it here."));
     for (const decision of state.decisions) {
       const huddle = state.huddles.find(h => h.id === decision.huddleId);
-      const panel = entry(huddle, decision);
+      const panel = entry(huddle, decision, state.rules.find(rule => rule.topic === decision.topic));
       tracker.append(panel);
       if (huddle.id === target) active = panel;
     }
@@ -284,14 +384,10 @@ export function setupRoom({ current, load }) {
 
   function showPin(pin) {
     const strip = $("run-pin");
-    const latest = pin.rules.filter(rule => rule.version === pin.version);
-    const practice = current();
-    const related = topics.find(topic => topic.level === practice?.level && topic.seed % 4 === practice.seed % 4);
-    const match = pin.rules.find(rule => rule.topic === related?.id);
-    if (match && !latest.includes(match)) latest.unshift(match);
-    strip.hidden = pin.version === 1 || !latest.length;
-    strip.replaceChildren(label("Pinned for this practice · Agency Playbook v" + pin.version),
-      ...latest.map(rule => node("p", "", node("strong", "", rule.title + " · "), rule.text)));
+    const match = topicRule(current(), pin);
+    strip.hidden = !match;
+    strip.replaceChildren();
+    if (match) strip.append(detail("Pinned for this practice · Agency Playbook v" + pin.version), ruleSummary(match));
   }
 
   const controls = { "open-team": teamRoom, "open-cases": cases, "open-book": playbook,
@@ -306,6 +402,8 @@ export function setupRoom({ current, load }) {
   $("desk-nav").hidden = false;
   return {
     pin: () => team.pin(),
+    guidance: team.guidance,
+    returnToWorkspace,
     showPin,
     setBusy(busy) {
       for (const id of Object.keys(controls)) $(id).disabled = busy;

@@ -26,18 +26,24 @@ Open [the practice desk](http://127.0.0.1:4173/). Use **Advanced cases** for a s
 
 **Try the CRM dispute.** In Hard seed 17, read the agreement, ask for a scope review and then check the report. Sales changes the quantity. The earlier permission disappears. Check what the audit actually supports before replying. Ask the named reviewer again. A quote never gives permission to start work.
 
+**Follow one account across three meetings.** Open **Client series**. A reporting mistake on Monday costs design time on Tuesday. An unsupported offer on Tuesday moves Friday’s review to the afternoon. Check the new signer's authority and the revised calendar before committing. Retry a meeting to repair a decision or continue to see its consequences. This separate coaching exercise stays in the tab and clears on exit.
+
+**Correct a decision.** Move a reservation before sending. The old draft clears, and a time-sensitive plan needs a fresh decision. At the end of a run, compare your selection under Account records with the simulated reply and final checks. A reviewer can put work on hold even if you chose to offer a price. A safer reply does not erase that choice.
+
 ## Inspect the evidence
 
 ```sh
 npm run compare -- hard 17
 npm run proof
 node bin/learn.mjs
+node bin/curriculum.mjs
 npm run train
 ```
 
 - **Compare** runs three scripted policies. Omit the seed for a new task. The browser’s **Compare policies** panel shows linked TraceAI spans and Future AGI Agent Learning Kit (ALK) checks. The captured example below is from a local run.
 - **Proof** ran 108 episodes across 36 shared briefs. The evidence-based policy passed 36/36, the inactive policy 0/36 and the shortcut policy 0/36. ALK scanned the 36 delivered replies. Neither control sent a reply.
 - **Learn** trains one decision using only the observed return. After 384 practice episodes, the learner improved from 83 to 191 passes on 192 held-out tasks. One budget equality case still failed. See [how to reproduce the miss](docs/evaluation.md).
+- **Curriculum** compares three sampling schedules. Balancing the training contexts reduced misses from 26 to 0 on 3,072 held-out tasks, with one miss on a separate 1,185-task equality test. It inspected 11,904 extra training candidates. Use `--quick` for a smoke test.
 - **Train** shows a separate, scripted repair exercise. A failed check enables a predefined rule. This illustrates debugging a policy without retraining a language model.
 
 ![Local comparison with one episode, nine tool calls and the corresponding ALK verdicts](docs/trace.png)
@@ -71,6 +77,12 @@ The simulation owns the records, tool effects and approval decisions. The grader
 ## Team practice
 
 In **Team room**, start a Huddle, choose the topic and route a decision to a role with a due date. Switch to the simulated Owner to resolve it and publish a rule. The **Decision Tracker** records the history and supports reopening. Retry the case to see the new **Agency Playbook** rule. Earlier runs retain their version.
+
+**Try a binding decision.** Choose **Quick add-on scope creep**, request a decision and switch to Owner. Choose **Require capacity check**, publish and retry. On Medium seed 44, the reviewer can authorize a quote. Sending it without checking studio capacity now fails. Restart, check capacity after review and send the authorized quote. An advisory rule has no scoring effect. Neither rule grants production approval.
+
+Each topic has a version. A second proposal based on an older version requires review. Reopening a decision keeps it active unless the owner suspends it. Restart and Vault replay use the original snapshot. Related tasks and new variations use the latest matching rule. **Compare policies** always uses the standard contract.
+
+For a scored capacity exercise, launch `node bin/judge.mjs medium 44 --capacity`. The judge fixes the requirement at startup. In practice, the tab requests the stricter exercise with `"capacity":true` on each HTTP replay. The endpoint is stateless and cannot authenticate a team or certify which practice mode a caller selected.
 
 **Private Vault** saves a run only when requested. Team views omit individual transcripts and scores. Replaying sends synthetic actions to the local practice endpoint. Reloading clears the tab’s saves, rules and team history. Roles and reviewers are simulated. There are no real account edits, authenticated workspaces or client communications. Use synthetic data only.
 

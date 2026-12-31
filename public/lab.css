@@ -130,6 +130,7 @@ h3 { font-size: 1.05rem; letter-spacing: -.015em; }
 }
 
 /* Brief controls */
+#practice { container-type: inline-size; }
 .toolbar {
   display: grid;
   grid-template-columns: auto minmax(0, 13.25rem) 1fr auto;
@@ -146,8 +147,10 @@ h3 { font-size: 1.05rem; letter-spacing: -.015em; }
   background: #e8ebe3;
   padding: 4px;
 }
+.levels label { min-width: 44px; }
 .levels span {
   min-height: 44px;
+  height: 100%;
   display: grid;
   place-items: center;
   border-radius: .7rem;
@@ -173,7 +176,8 @@ h3 { font-size: 1.05rem; letter-spacing: -.015em; }
 }
 .seed-form label { font-size: .84rem; font-weight: 570; color: var(--muted); }
 .seed-form input {
-  height: 44px;
+  min-width: 44px;
+  height: max(44px, 1.5rem);
   flex: 1;
   border: 0;
   border-radius: .35rem;
@@ -420,6 +424,14 @@ blockquote, #result, .reason, .trace-item p, .facts dd, .check p, .notice p {
 .policy .reply { background: var(--canvas); }
 
 /* Waiting and recovery */
+#transfer { width: min(100%, 36rem); margin: 1.5rem auto; }
+#transfer > .button { display: flex; margin-inline: auto; }
+#open-journey { background: var(--forest); color: white; }
+#open-journey:hover { background: var(--green); }
+@media (max-width: 48rem) {
+  #open-journey { grid-column: 1 / -1; }
+}
+
 .loading:not(:empty) {
   display: flex;
   align-items: center;
@@ -508,10 +520,12 @@ blockquote, #result, .reason, .trace-item p, .facts dd, .check p, .notice p {
   .brand { font-size: 1.2rem; gap: .4rem; }
   .brand svg { width: 1.9rem; height: 1.9rem; }
   .button, .levels span { font-size: .84rem; }
-  .toolbar { gap: .5rem; }
+  .toolbar { gap: .5rem; grid-template-columns: minmax(0, 1fr) minmax(44px, 32%); }
   .levels { grid-template-columns: 1fr 1.3fr 1fr; }
   .levels span { padding-inline: .1rem; }
-  .seed-form { padding-left: .55rem; gap: .25rem; }
+  .masthead-inner { flex-wrap: wrap; }
+  .masthead-inner > button { max-width: 100%; }
+  .seed-form { flex-wrap: wrap; padding-left: .55rem; gap: .25rem; }
   .load, .compare-button, .restart, .vary { padding-inline: .55rem; gap: .32rem; }
   .extra { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
   .choice { gap: .6rem; padding: .9rem .8rem; }
@@ -522,11 +536,20 @@ blockquote, #result, .reason, .trace-item p, .facts dd, .check p, .notice p {
   .score { font-size: .8rem; }
   .score strong { margin-inline: .3rem .16rem; font-size: 1.1rem; }
 }
-@media (max-width: 23.5rem) {
+@media (max-width: 28rem) {
   .compare-button .icon, .restart .icon { display: none; }
-  .toolbar { grid-template-columns: minmax(0, 1fr) 4.7rem; }
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "levels levels" "seed seed" "vary restart";
+  }
   .choice { grid-template-columns: auto minmax(0, 1fr); }
   .choice::after { display: none; }
+}
+/* Reflow on enlarged text too, even when the viewport itself has not changed. */
+@container (max-width: 16rem) {
+  .toolbar { grid-template-columns: 1fr; grid-template-areas: "levels" "seed" "vary" "restart"; }
+  .levels { grid-template-columns: 1fr; }
+  .seed-form label { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

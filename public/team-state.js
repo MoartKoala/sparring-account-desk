@@ -52,13 +52,33 @@ function validateRoute(role,due) {
 }
 const topicFor=id=>requireValue(topics.find(t=>t.id===id),'Choose a discussion topic.');
 const base='Check the current brief, stay within the agreement and give the client a time for the next update.';
+function taskTopic(task) {
+  if (!Number.isSafeInteger(task?.seed) || task.seed<0 || task.seed>2147483647) return;
+  return topics.find(t=>t.level===task.level && t.seed%4===task.seed%4);
+}
+export function topicRule(task,pin) {
+  const topic=taskTopic(task);
+  return topic && pin.rules.find(rule=>rule.topic===topic.id);
+}
+export function guidance(task,pin) {
+  const rule=topicRule(task,pin);
+  if (!rule || rule.suspended) return null;
+  return {topic:rule.topic,version:rule.version,rule:rule.text,
+    requireCapacity:rule.requireCapacity,underReview:rule.underReview};
+}
+
 export function createTeam() {
+  // The playbook revision identifies the entire snapshot. Only publishing a
+  // replacement advances a topic's own version; reopening changes its status.
   const data={version:1,rules:[{version:1,topic:'general',title:'Client updates',text:base}],huddles:[],decisions:[]};
   function pin(){return copy({version:data.version,rules:data.rules});}
   function start(id) {
     const t=topicFor(id);
+    const rule=data.rules.find(r=>r.topic===id);
     const h={id:'H'+(data.huddles.length+1),topic:id,title:t.title,question:t.question,
-      prompt:t.prompt,version:data.version,rule:data.rules.find(r=>r.topic===id)?.text??base,status:'discussing'};
+      prompt:t.prompt,version:data.version,topicVersion:rule?.version??0,rule:rule?.text??'',
+      requireCapacity:rule?.requireCapacity??false,underReview:rule?.underReview??false,
+      suspended:rule?.suspended??false,status:'discussing'};
     data.huddles.unshift(h);
     return copy(h);
   }
@@ -66,8 +86,10 @@ export function createTeam() {
     const h=requireValue(data.huddles.find(h=>h.id===huddleId),'Choose a huddle.');
     requireValue(h.status==='discussing','This huddle already has a decision.');
     validateRoute(role,due);
+    const basis=h.topicVersion?'topic v'+h.topicVersion:'no published topic rule';
     const d={id:'D'+(data.decisions.length+1),huddleId,topic:h.topic,question:h.question,role,due,
-      status:'open',revision:1,history:['Opened under Playbook v'+h.version+'. Assigned to '+role+' by '+due+'.']};
+      status:'open',revision:1,baseVersion:h.topicVersion,
+      history:['Opened under Playbook v'+h.version+' with '+basis+'. Assigned to '+role+' by '+due+'.']};
     h.status='routed';
     data.decisions.unshift(d);
     return copy(d);
@@ -75,29 +97,56 @@ export function createTeam() {
   function change(id,revision,actor,action,extras={}){
     const d=requireValue(data.decisions.find(d=>d.id===id),'Choose a decision.');
     requireValue(d.revision===revision,'This decision changed. Review its latest version.');
-    requireValue(actor==='owner'||(actor==='facilitator' && action==='route'),'Only the owner can resolve or reopen a decision.');
+    requireValue(actor==='owner'||(actor==='facilitator' && action==='route'),'Only the owner can review, resolve or reopen a decision.');
     const h=data.huddles.find(h=>h.id===d.huddleId);
-    requireValue((d.status==='open' && ['resolve','route'].includes(action)) ||
+    const rule=data.rules.find(r=>r.topic===d.topic);
+    const version=rule?.version??0;
+    requireValue((d.status==='open' && ['review','resolve','route'].includes(action)) ||
       (d.status==='resolved' && action==='reopen'),'This action is unavailable for the current status.');
-    if(action==='resolve'){
+    if(action==='review'){
+      requireValue(d.baseVersion!==version && extras.version===version,'Review the latest topic version first.');
+      d.baseVersion=version;
+      d.history.push('Owner reviewed topic v'+version+' from '+rule.decisionId+' before revising this decision.');
+    }else if(action==='resolve'){
       const t=topicFor(d.topic);
+      requireValue(d.baseVersion===version,'This topic changed. Review topic v'+version+' before publishing.');
+      requireValue(!rule?.underReview || rule.decisionId===d.id,'Finish the reopened decision first.');
+      const {requireCapacity=false}=extras;
+      requireValue(typeof requireCapacity==='boolean' && (!requireCapacity || t.level!=='easy'),
+        'Only Medium and Hard decisions can require a capacity check.');
       data.version++;
       data.rules=data.rules.filter(r=>r.topic!==t.id);
-      data.rules.unshift({topic:t.id,title:t.title,text:t.rule,version:data.version});
+      data.rules.unshift({topic:t.id,title:t.title,text:t.rule,version:version+1,decisionId:d.id,
+        requireCapacity,underReview:false,suspended:false});
       h.status=d.status='resolved';
-      d.history.push('Owner resolved the decision and published Playbook v'+data.version+'.');
+      d.baseVersion=version+1;
+      const reason=requireCapacity?'Capacity check required before quoting to avoid overbooking.':
+        'Advisory only. Follow the existing approval process.';
+      d.history.push('Owner published topic v'+d.baseVersion+' in Playbook v'+data.version+'. '+reason);
     }else{
       validateRoute(extras.role,extras.due);
+      let effect='';
+      if(action==='reopen'){
+        requireValue(rule?.decisionId===d.id,'Reopen the latest decision for this topic instead.');
+        const {suspend=false}=extras;
+        requireValue(typeof suspend==='boolean','Choose whether to keep or suspend the rule.');
+        rule.underReview=true;
+        rule.suspended=suspend;
+        data.version++;
+        effect=' Topic v'+version+' under review in Playbook v'+data.version+
+          (suspend?' is suspended for new practices.':' remains in effect.');
+      }
       d.role=extras.role;
       d.due=extras.due;
       d.status='open';
       h.status='routed';
-      d.history.push((action==='reopen'?'Reopened':'Routed')+' by '+actor+' to '+d.role+' by '+d.due+'.');
+      d.history.push((action==='reopen'?'Reopened':'Routed')+' by '+actor+' to '+d.role+' by '+d.due+'.'+effect);
     }
     d.revision++;
     return copy(d);
   }
-  return Object.freeze({view:()=>copy(data),pin,start,route,change});
+  return Object.freeze({view:()=>copy(data),pin,start,route,change,
+    guidance:(task,snapshot=data)=>guidance(task,snapshot)});
 }
 export function createVault(){
   const items=new Map();
@@ -106,7 +155,7 @@ export function createVault(){
     requireValue(['easy','medium','hard'].includes(level) && Number.isSafeInteger(seed) &&
       seed>=0 && seed<=2147483647 && Array.isArray(actions) && actions.length<=12 &&
       Number.isSafeInteger(pin?.version) && Array.isArray(pin.rules),'Choose a practice run to save.');
-    const title=casebook.find(c=>c.level===level && c.seed%4===seed%4).title;
+    const title=taskTopic({level,seed}).title;
     const id='V'+(++seq);
     const meta={id,title,level,seed,turns:actions.length};
     items.set(id,{meta,run:copy({level,seed,actions,pin})});

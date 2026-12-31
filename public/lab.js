@@ -1,3 +1,4 @@
+import { startJourney } from "./journey.js";
 import { setupRoom } from "./room.js";
 
 const byId = (id) => document.getElementById(id);
@@ -12,10 +13,11 @@ const levelInputs = [...byId("levels").querySelectorAll("input")];
 let session = null;
 let pending = null;
 let retryRequest = null;
+let transferRetry = null;
 let practiceScroll = 0;
 const room = setupRoom({
   current: () => session,
-  load: ({ level, seed, actions = [], pin }) => request({ level, seed, actions }, pin)
+  load: ({ level, seed, actions = [], pin }) => request({ level, seed, actions }, { pin, fromRoom: true })
 });
 
 function element(tag, className, text) {
@@ -58,6 +60,11 @@ function validResponse(data, body) {
         (run.seed === undefined || run.seed === body.seed));
   }
   if (!validRun(data) || !textFields(data, "title", "client", "request")) return false;
+  const o = data.observation;
+  if (o?.level !== body.level || o.seed !== body.seed || o.title !== data.title ||
+      o.client !== data.client || o.request !== data.request || o.turn !== data.turn ||
+      data.turn !== body.actions.length || data.trace.length !== data.turn ||
+      data.trace.some((step, i) => step.turn !== i + 1 || step.tool !== body.actions[i].tool)) return false;
   if (data.status !== "active") return true;
   return body.actions.length < data.limit &&
     list(data.choices, (choice) => textFields(choice, "label", "detail") &&
@@ -176,7 +183,6 @@ function renderPractice(run, fresh) {
   if (!active && run.checks.length) finalChecks.append(checks(run.checks));
   byId("finish").hidden = active;
   byId("room").hidden = false;
-  byId("skip").hidden = false;
 }
 
 function disclosure(label, count) {
@@ -275,6 +281,7 @@ function resume() {
 function updateControls() {
   const busy = Boolean(pending);
   room.setBusy(busy);
+  byId("open-journey").disabled = busy;
   byId("levels").disabled = busy;
   byId("seed").disabled = busy;
   byId("load").disabled = busy || (session !== null && byId("seed").value === String(session.seed));
@@ -313,10 +320,17 @@ function dismissError() {
   byId("error").hidden = true;
 }
 
-function showError(body, message, replayPin) {
-  retryRequest = { body, replayPin };
+function showError(body, message, options) {
+  if (options.fromRoom) {
+    transferRetry = { body, options };
+    byId("transfer-detail").textContent = message;
+    byId("transfer-error").hidden = false;
+    byId("transfer-error").focus();
+    return;
+  }
+  retryRequest = { body, options };
   if (!body.compare) syncSettings(session ?? initial);
-  const isAction = !replayPin && body.actions?.length > 0;
+  const isAction = body.actions?.length > 0;
   byId("error-title").textContent = body.compare ? "Couldn’t compare policies"
     : isAction ? "Action not applied" : "Couldn’t load the brief";
   byId("error-detail").textContent = message;
@@ -332,20 +346,47 @@ function finishRequest() {
   updateControls();
 }
 
-async function request(body, replayPin) {
-  if (pending || !body || !byId("comparison").hidden) return;
-  const focusOnSuccess = Boolean(session || retryRequest);
-  const fresh = Boolean(replayPin) || body.actions?.length === 0;
-  const fail = (message) => showError(body, message, replayPin);
-  dismissError();
-  clearSeedError();
-  if (fresh) syncSettings(body);
+function closeTransfer() {
+  transferRetry = null;
+  byId("transfer").hidden = true;
+  byId("transfer-error").hidden = true;
+}
+
+function returnToWorkspace() {
+  if (byId("transfer").hidden) return;
+  if (pending) {
+    pending.abort();
+    finishRequest();
+  }
+  closeTransfer();
+  room.returnToWorkspace();
+}
+
+async function request(body, { pin, fromRoom = false } = {}) {
+  if (pending || !body || !byId("comparison").hidden || !byId("journey").hidden) return;
+  const focusOnSuccess = Boolean(fromRoom || session || retryRequest);
+  const fresh = fromRoom || body.actions?.length === 0;
+  // Pin before the first request. Only the extra constraint crosses the API boundary.
+  if (!body.compare) pin ??= fresh ? room.pin() : session.pin;
+  const capacity = !body.compare && room.guidance(body, pin)?.requireCapacity;
+  const fail = (message) => showError(body, message, { pin, fromRoom });
+  if (fromRoom) {
+    // Leave the private UI and any failed action intact until a new run is verified.
+    byId("practice").hidden = byId("skip").hidden = byId("compare").hidden = true;
+    byId("transfer").hidden = false;
+    byId("transfer-error").hidden = true;
+  } else {
+    dismissError();
+    clearSeedError();
+    if (fresh) syncSettings(body);
+  }
   const controller = new AbortController();
   pending = controller;
   updateControls();
-  byId("loading").classList.toggle("pending", Boolean(session));
+  byId("loading").classList.toggle("pending", Boolean(session && !fromRoom));
   byId("loading").textContent = body.compare ? "Running policies…" :
     fresh ? "Loading brief…" : "Applying action…";
+  if (fromRoom) byId("loading").focus();
 
   // Release the controls on timeout. A late response cannot replace a newer turn.
   const timeout = window.setTimeout(() => {
@@ -364,7 +405,7 @@ async function request(body, replayPin) {
       redirect: "error",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(capacity ? { ...body, capacity: true } : body),
       signal: controller.signal
     });
     const data = await response.json();
@@ -374,7 +415,7 @@ async function request(body, replayPin) {
         ? data.error : "The practice room couldn’t process this request. Please retry.");
       return;
     }
-    if (!validResponse(data, body)) {
+    if (!validResponse(data, body) || (capacity && data.observation.capacity === undefined)) {
       fail("The practice room returned incomplete or mismatched data. Please retry.");
       return;
     }
@@ -383,12 +424,16 @@ async function request(body, replayPin) {
       renderComparison(data);
       return;
     }
-    // Keep local rule snapshots separate from the API payload, including on retries.
-    const pin = replayPin ?? (fresh ? room.pin() : session.pin);
     renderPractice(data, fresh);
     session = { ...body, run: data, pin };
     room.showPin(pin);
     syncSettings(session);
+    if (fromRoom) {
+      closeTransfer();
+      dismissError();
+      clearSeedError();
+    }
+    byId("practice").hidden = byId("skip").hidden = byId("compare").hidden = false;
     if (focusOnSuccess) {
       const focus = fresh ? "brief-title"
         : data.status === "active" && data.trace.length ? "latest" : "turn-heading";
@@ -406,7 +451,7 @@ async function request(body, replayPin) {
 }
 
 function restart() {
-  if (session) request({ level: session.level, seed: session.seed, actions: [] });
+  if (session) request({ level: session.level, seed: session.seed, actions: [] }, { pin: session.pin });
 }
 
 function vary() {
@@ -438,7 +483,32 @@ byId("again").addEventListener("click", restart);
 byId("vary").addEventListener("click", vary);
 byId("another").addEventListener("click", vary);
 byId("retry").addEventListener("click", () => {
-  if (retryRequest) request(retryRequest.body, retryRequest.replayPin);
+  if (retryRequest) request(retryRequest.body, retryRequest.options);
+});
+byId("transfer-retry").addEventListener("click", () => {
+  if (transferRetry) request(transferRetry.body, transferRetry.options);
+});
+byId("return-workspace").addEventListener("click", returnToWorkspace);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !event.defaultPrevented && !byId("transfer").hidden) {
+    event.preventDefault();
+    returnToWorkspace();
+  }
+});
+byId("open-journey").addEventListener("click", () => {
+  if (pending || byId("practice").hidden) return;
+  const container = byId("journey");
+  const scroll = window.scrollY;
+  byId("practice").hidden = byId("skip").hidden = byId("compare").hidden = true;
+  container.hidden = false;
+  startJourney(container, () => {
+    container.hidden = true;
+    container.replaceChildren();
+    byId("practice").hidden = byId("compare").hidden = false;
+    byId("skip").hidden = !session;
+    byId("open-journey").focus({ preventScroll: true });
+    window.scrollTo(0, scroll);
+  });
 });
 byId("dismiss").addEventListener("click", () => {
   dismissError();

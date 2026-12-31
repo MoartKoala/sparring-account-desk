@@ -6,6 +6,7 @@ import handler from './api/lab.mjs';
 
 const files = new Map([
   ['/','text/html'],['/index.html','text/html'],['/lab.js','text/javascript'],
+  ['/journey.js','text/javascript'],['/journey.css','text/css'],
   ['/room.js','text/javascript'],['/room.css','text/css'],['/team-state.js','text/javascript'],['/lab.css','text/css'],['/llms.txt','text/plain'],['/agent.json','application/json']
 ]);
 const headers={

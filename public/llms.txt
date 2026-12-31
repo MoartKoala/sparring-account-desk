@@ -11,6 +11,7 @@ No purchases, actual account edits, contact exports or external messages occur.
 - Response fields include observation, reward (change in points divided by 100), done, status, checks and trace.
 - This HTTP view supports practice and branching. For an isolated scored run use node bin/judge.mjs hard 17.
 - The judge emits one JSON line on reset and after each action. Send a single action object per line.
+- For Medium or Hard the judge may enable --capacity. In HTTP practice include "capacity":true on every replay for the same restriction. When capacity is null and the current reviewer permits a quote, call check_capacity before sending it. A hold still forbids a quote.
 - Compare three scripted baselines by POSTing {"level":"hard","seed":17,"compare":true}.
 
 ## Job
