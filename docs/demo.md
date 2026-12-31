@@ -43,3 +43,7 @@ Run `node bin/learn.mjs`. Point to the before and after counts. Finish on the re
 * **Why did the old version miss?** Run `node bin/learn.mjs --original`. It passes 191 of 192 and fails on the exact budget boundary. Run `node bin/demo.mjs medium 50036` for the corrected plan. Two extras at $100 fit a $200 budget. Permission to discuss the full request still leaves work on hold.
 * **Can I change the task?** Run `node bin/demo.mjs hard` for a random seed. For a different agent, use `node bin/judge.mjs hard 17` and send one action per line. The demo command runs the local policies only.
 * **What was built here?** The prior Sparring concept informed the project. The public history documents the synthetic desk, evaluator, judge, tracing and learning experiments. Keep the separate English coach out of these results. Confirm any earlier team contributions before submitting.
+
+## Optional live agent segment
+
+For a live pitch, connect the [MCP server](mcp.md) before the session. Give the agent a fresh brief and let it choose the actions. Show a single result with its checks and trace. Mention the client and the seed. A recorded run is useful if the model takes longer than the presentation slot. The command `npm run mcp:check` tests the connector using scripted controls and should be labeled that way.

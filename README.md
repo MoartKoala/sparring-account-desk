@@ -4,7 +4,7 @@ An agency client wants last week’s lead count, a few extra ads and a promise a
 
 **Future AGI Hacks · Problem 01, Real business problems · Track 05, Best RL environment.** A person or a program can practice the same job in twelve synthetic briefs. Each episode has a twelve-turn limit. A successful reply must match the current evidence, authority, follow-up plan and calendar.
 
-**[Record the walkthrough](docs/demo.md)** · [How the grader works](docs/evaluation.md) · [Agent interface](public/agent.json)
+**[Connect an MCP agent](docs/mcp.md)** · **[Record the walkthrough](docs/demo.md)** · [How the grader works](docs/evaluation.md) · [Agent interface](public/agent.json)
 
 ## Run it locally
 
@@ -53,6 +53,10 @@ npm run train
 - **Train** shows a separate, scripted repair exercise. A failed check enables a predefined rule. This illustrates debugging a policy without retraining a language model.
 
 ![Local comparison with one episode, nine tool calls and the corresponding ALK verdicts](docs/trace.png)
+
+## Use an MCP client
+
+After installation run `npm run mcp:check`. The connector starts a local server over stdio and tests three policies. Run `node bin/mcp-config.mjs codex` for a ready TOML block. Use `claude`, `cursor` or `openbot` for JSON. Follow the [client guide](docs/mcp.md) to connect your agent, try a sample request or pin a single judged attempt.
 
 ## Connect an independent agent
 
