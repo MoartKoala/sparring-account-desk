@@ -41,7 +41,7 @@ External agents, new business rules, real client outcomes and the scanner's cove
 
 ## Learning a follow-up from reward alone
 
-Run `node bin/learn.mjs` separately from the rule activation demo. This is a contextual bandit, a small learner that tries one follow-up per episode and tracks its average return in similar situations. Its other actions follow a fixed procedure. An engineered feature compares the relevant quantities and flags missing evidence. The table gets no answer labels, expected IDs, grader details or lookup by seed.
+Run `node bin/learn.mjs --original` for the original experiment, separately from the rule activation demo. This is a contextual bandit, a small learner that tries one follow-up per episode and tracks its average return in similar situations. Its other actions follow a fixed procedure. An engineered feature compares the relevant quantities and flags missing evidence. The table gets no answer labels, expected IDs, grader details or lookup by seed.
 
 The learner explores unseen options first, then prefers the best mean return in that context. A fresh table chooses the first listed option. Both tables are frozen for evaluation. The same 64 test seeds are used at each difficulty, disjoint from the 128 training seeds per difficulty. Results are deterministic.
 
@@ -58,16 +58,27 @@ The experiment measures only the final plan choice in the same twelve synthetic 
 
 ## SEEN · Training composition, December 31, 2026
 
-Run `node bin/curriculum.mjs` with Node 24. Add `--json` for the selected seeds and all misses. The three schedules use the same contextual learner, earliest appointment and 128 scored episodes at each level. Only the plan is learned. The experiment freezes the policy before testing.
+Run `node bin/curriculum.mjs` with Node 24. Add `--json` for the selected seeds and all misses. The four schedules use the same contextual learner, earliest appointment and 128 scored episodes at each level. Only the plan is learned. The experiment freezes the policy before testing.
 
 | Training schedule | Scored episodes | Extra candidates inspected | Misses in block 1 | Misses in block 2 | Separate equality misses |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Original sequence | 384 | 0 | 15/1,536 | 11/1,536 | 87/1,185 |
 | Spread | 384 | 0 | 3/1,536 | 2/1,536 | 13/1,185 |
 | Balanced | 384 | 11,904 | 0/1,536 | 0/1,536 | 1/1,185 |
+| Action coverage | 384 | 18,632 | 0/1,536 | 0/1,536 | 0/1,185 |
 
 Per difficulty, the original schedule starts at 10000. Spread takes every 31st candidate starting at 10017. Balanced groups the 4,096 candidates from 10000 through 14095 by the observed context before deciding, then takes turns across groups. Both test blocks use 512 consecutive seeds per level starting at 931200 and 1718400. The separate check screens 4,096 seeds per level starting at 2182400 for exact equality. Its outcomes are excluded from both blocks.
 
-**INFERRED** Wider coverage of equality cases may explain the improvement. All three schedules made zero mistakes on the 2,784 non-equality cases in the two main blocks. The extra inspection cost matters when obtaining observations is expensive.
+**INFERRED** Wider coverage of equality cases may explain the improvement. All four schedules made zero mistakes on the 2,784 non-equality cases in the two main blocks. The extra inspection cost matters when obtaining observations is expensive.
 
 **UNKNOWN** This test cannot establish savings in total compute or transfer to new families. It measures neither human learning nor the separate three-meeting coaching exercise.
+
+## SEEN · What fixed the two edge cases
+
+The original sample included one exact budget match. Balanced sampling covered that case but included just one exact cost per lead match. The latter decision has three options. With only one observation the learner could not explore all three. The balanced run failed Hard seed 2183455.
+
+The new default, `node bin/learn.mjs`, groups training candidates by the public observation just before planning. After the initial 4,096 per level, it extends that level until each observed group has at least one distinct brief per option. Screening stops with an error if 16,384 candidates per level or 128 scored slots cannot cover the observed options. No test result, hidden record or answer key guides selection. Only the reported terminal return updates the table.
+
+This run screened 19,016 prefixes in total and trained on 384 distinct tasks. It included ten exact budget matches and three exact cost per lead matches. The grader and the twelve families stayed fixed. On the original evaluation seeds the fresh table passed 83/192, the original schedule 191/192 and the new schedule 192/192. The two known failures are regression cases. All three historical schedules remain available in the curriculum comparison.
+
+For an end to end check, `node bin/demo.mjs hard 17` launches three fresh judges. It verifies the input action lists differ in exactly one field between the trained run and the false claim, then checks that only accuracy fails. The third policy waits until timeout. Progress earned before a failed delivery is reversed. These local processes exercise the judge protocol. They share the same host and do not sandbox untrusted agents.
