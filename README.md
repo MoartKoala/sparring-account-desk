@@ -4,6 +4,8 @@ An agency client wants last week’s lead count, a few extra ads and a promise a
 
 **Future AGI Hacks · Problem 01, Real business problems · Track 05, Best RL environment.** A person or a program can practice the same job in twelve synthetic briefs. Each episode has a twelve-turn limit. A successful reply must match the current evidence, authority, follow-up plan and calendar.
 
+**[Record the walkthrough](docs/demo.md)** · [How the grader works](docs/evaluation.md) · [Agent interface](public/agent.json)
+
 ## Run it locally
 
 Use Node.js 24 with npm. Dependency installation needs access to the npm registry. The local exercises require no model account or API key.
@@ -30,6 +32,10 @@ Open [the practice desk](http://127.0.0.1:4173/). Use **Advanced cases** for a s
 
 **Correct a decision.** Move a reservation before sending. The old draft clears, and a time-sensitive plan needs a fresh decision. At the end of a run, compare your selection under Account records with the simulated reply and final checks. A reviewer can put work on hold even if you chose to offer a price. A safer reply does not erase that choice.
 
+## The one number test
+
+Run `node bin/demo.mjs hard 17` after installation. Three fresh judge processes receive the same brief. The trained policy keeps the disputed total open and earns 100. Waiting earns zero. The last run repeats every successful action but submits 185 leads. Its progress drops from 40 to zero. The command verifies the single field change and the failed accuracy check. Omit the seed for a random brief.
+
 ## Inspect the evidence
 
 ```sh
@@ -42,8 +48,8 @@ npm run train
 
 - **Compare** runs three scripted policies. Omit the seed for a new task. The browser’s **Compare policies** panel shows linked TraceAI spans and Future AGI Agent Learning Kit (ALK) checks. The captured example below is from a local run.
 - **Proof** ran 108 episodes across 36 shared briefs. The evidence-based policy passed 36/36, the inactive policy 0/36 and the shortcut policy 0/36. ALK scanned the 36 delivered replies. Neither control sent a reply.
-- **Learn** trains one decision using only the observed return. After 384 practice episodes, the learner improved from 83 to 191 passes on 192 held-out tasks. One budget equality case still failed. See [how to reproduce the miss](docs/evaluation.md).
-- **Curriculum** compares three sampling schedules. Balancing the training contexts reduced misses from 26 to 0 on 3,072 held-out tasks, with one miss on a separate 1,185-task equality test. It inspected 11,904 extra training candidates. Use `--quick` for a smoke test.
+- **Learn** trains one decision from reward. The fresh table passed 83/192 tasks. The original schedule reached 191 and the new one reached 192. Run `node bin/learn.mjs --original` to reproduce the earlier miss. [See the training costs and limits](docs/evaluation.md).
+- **Curriculum** compares four sampling schedules. The new schedule screened 19,016 training candidates and scored 384 episodes. It passed 3,072/3,072 tasks in two blocks and 1,185/1,185 in a separate equality test. Use `--quick` for a smoke test.
 - **Train** shows a separate, scripted repair exercise. A failed check enables a predefined rule. This illustrates debugging a policy without retraining a language model.
 
 ![Local comparison with one episode, nine tool calls and the corresponding ALK verdicts](docs/trace.png)
