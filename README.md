@@ -13,14 +13,14 @@ A coffee shop just opened. Maya has $500 and too many empty tables. What would y
 Use Node.js 24 with npm. Dependency installation needs access to the npm registry. The local exercises require no model account or API key.
 
 ```sh
-git clone https://github.com/MoartKoala/sparring-account-desk.git
+git clone --branch client-lifecycle https://github.com/MoartKoala/sparring-account-desk.git
 cd sparring-account-desk
 npm ci --ignore-scripts
 npm test
 npm start
 ```
 
-Open [Client journey](http://127.0.0.1:4173/). Choose a reply to start. Your decisions follow the same owner through discovery, pitch, negotiation, closing, onboarding, account management, a crisis and renewal. You can lose the deal early. Try a bakery or a plant shop, or change the timing, reviewer and numbers with **New variation**. These are scripted synthetic cases with three choices per meeting. The browser keeps the current attempt in session storage. A restart clears the attempt. Nothing is sent to a real client.
+Open [Client journey](http://127.0.0.1:4173/). Choose a reply to start. Your decisions follow the same owner through discovery, pitch, negotiation, closing, onboarding, account management, a crisis and renewal. You can lose the deal early. Try a bakery or a plant shop, or change the timing, reviewer and numbers with **New variation**. The default view focuses on your training objective, the last reply, client dialogue and account evidence. **Practice in your own words** opens a private scratchpad. Draft text is neither transmitted nor scored and clears on the next decision. Only a selected action advances the case. **Show illustrations** optionally adds original character art. Each owner has a distinct story and a personal concern. Open **Ask** in Discovery to hear about Maya’s commuters, Leo’s last batch or Nina’s care cards. Take the new reply to bring that subject back when the owner asks for more work. Watch for the callback at renewal. The dialogue is scripted, with three or four choices per meeting. **Coach notes** explains your last decision. **Meeting notes** preserves the replies and their consequences. **Training tools** opens the original features without losing your story in the same tab. The browser keeps the current attempt in session storage. A restart clears the attempt. Nothing is sent to a real client.
 
 **Try one change.** Pitch a measured trial and report the verified visits. At the end, replay from **Pitch**, promise a specific number of visits and leave the promise open when signing. Report the same verified figure without acknowledging the guarantee. Ask to repeat the trial. The owner now has an unresolved staffing cost. Replay the crisis and take responsibility to see whether the owner stays.
 

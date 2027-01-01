@@ -6,7 +6,7 @@ import handler from './api/lab.mjs';
 
 const files = new Map([
   ['/','text/html'],['/index.html','text/html'],['/lab.js','text/javascript'],
-  ['/story.js','text/javascript'],['/story.css','text/css'],
+  ['/owners.png','image/png'],['/story.js','text/javascript'],['/story.css','text/css'],
   ['/journey.js','text/javascript'],['/journey.css','text/css'],
   ['/room.js','text/javascript'],['/room.css','text/css'],['/team-state.js','text/javascript'],['/lab.css','text/css'],['/llms.txt','text/plain'],['/agent.json','application/json']
 ]);
@@ -38,7 +38,7 @@ export function makeServer() {
       if (!files.has(path)) { res.writeHead(404).end('Page not found.');return; }
       const file=new URL('./public'+(path==='/'?'/index.html':path),import.meta.url);
       const data=await readFile(file);
-      res.writeHead(200,{'Content-Type':files.get(path)+'; charset=utf-8','Content-Length':data.length});
+      res.writeHead(200,{'Content-Type':files.get(path)+(path.endsWith('.png')?'':'; charset=utf-8'),'Content-Length':data.length});
       res.end(req.method==='HEAD'?undefined:data);
     } catch {
       if (!res.headersSent) res.writeHead(400);
