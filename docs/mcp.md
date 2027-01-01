@@ -1,14 +1,12 @@
-# Connect your agent to Sparring
+# Sparring with ChatGPT Desktop and Codex CLI
 
-Give an agent a fictional account, twelve turns and a client who wants a confident answer. The agent acts through five MCP tools. Sparring keeps the underlying records, calculates the reward and checks what the agent actually sent.
+Start with a shop owner and a budget. Use your own words in nine meetings or try an advanced account case with up to twelve actions. Sparring calculates the score from the decisions recorded in each episode.
 
 ## Install on the machine that runs your MCP client
 
-Use Node.js 24 and npm. Run these commands in a terminal. If you already have this release, begin with the install command inside its folder.
+Use Node.js 24 and npm. To test this build, open a terminal in the folder containing package.json. Cloning the public main branch may give you a different version.
 
 ```sh
-git clone https://github.com/MoartKoala/sparring-account-desk.git
-cd sparring-account-desk
 npm ci --ignore-scripts
 npm run mcp:check
 ```
@@ -17,41 +15,25 @@ Look for five tools, twelve scenarios and three scores of 100, 0 and 0. The chec
 
 The client starts Node as a child process and speaks MCP over standard input and output. The browser server can stay off. No port, hosted endpoint or Sparring API key is needed. Use only synthetic data. The client may send tool results to its model provider.
 
-## Choose your client
+## Connect once on Windows
 
-Run the matching command inside the installed folder. It prints absolute paths for that machine. Keep the command and each argument separate. Preserve existing entries and avoid duplicate server names. Restart the client after a change. Check for the five tools below in a new conversation.
+ChatGPT Desktop and Codex CLI can share a local MCP configuration on the same host. [OpenAI setup guide](https://developers.openai.com/codex/mcp/)
 
-### Claude Desktop
+Check for an existing entry with `codex mcp get sparring`. If it already points to this installation, start a fresh conversation. Otherwise, for a new setup, run this in PowerShell from the application folder with the CLI on your path.
 
-```sh
-node bin/mcp-config.mjs claude
+```powershell
+codex mcp add sparring -- (Get-Command node).Source (Resolve-Path ./bin/mcp.mjs).Path
+codex mcp get sparring
 ```
 
-In the desktop app open Settings, Developer, Edit Config. Merge the printed **sparring** entry under **mcpServers** in `claude_desktop_config.json`. If the file is empty use the entire output. Fully quit and reopen Claude Desktop. Inspect the tools menu. This configuration is for the desktop app. [Local server guide](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
+Alternatively, `node bin/mcp-config.mjs codex` prints a TOML entry. Merge it once into `~/.codex/config.toml`. Keep your other entries. The paths must point to the local copy you want to test.
 
-### Cursor
+- **ChatGPT Desktop** — Open a new chat in ChatGPT mode on the configured computer. Ask it to use only Sparring. Expand the tool activity to see the episode.
+- **Codex CLI** — Start a fresh session and check `/mcp`. Use the same prompt below. Keep each attempt in a single session.
 
-```sh
-node bin/mcp-config.mjs cursor
-```
+A working connection returns live observations and a final result. A low score can still mean the connection worked. Verify the final status and the decisions in the trace. If tools are missing after a change, restart the client and check the path and workspace permissions.
 
-Open a trusted project. Merge the entry into its `.cursor/mcp.json`, or create that file with the full output. Enable Sparring in the MCP settings and confirm the tools appear in Agent mode. [Client configuration](https://cursor.com/docs/context/mcp)
-
-### Codex
-
-```sh
-node bin/mcp-config.mjs codex
-```
-
-Copy the printed TOML block into the trusted project’s `.codex/config.toml`. For a user installation you can instead add the block to `~/.codex/config.toml`. If the CLI is on your path, run `codex mcp get sparring` from that project. Start a fresh session and check `/mcp`. [Codex MCP guide](https://developers.openai.com/codex/mcp/)
-
-### OpenBot
-
-```sh
-node bin/mcp-config.mjs openbot
-```
-
-Run this on the OpenBot host. In Marketplace, Apps, add a local MCP server named **sparring**. Choose **stdio** and copy the generated command and argument. Enable the server, test its tools and select the agents that should receive them. Start a new turn. A Windows path cannot start a process on a Linux server. If Sparring is already connected, test the existing entry first.
+Both clients completed a shop exercise and an advanced case on Windows. This check covers local stdio only. ChatGPT web and mobile were outside the test. Claude compatibility is an untested assumption. Other clients may use a different configuration.
 
 ## Practice a client journey
 
