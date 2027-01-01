@@ -7,7 +7,7 @@ No purchases, actual account edits, contact exports or external messages occur.
 - POST /api/lab with {"level":"story","seed":0,"actions":[]} for a new coffee shop.
 - Append one action from observation.choices to actions per turn and replay. Stop at done.
 - MCP practice supports the same level. Read the story field in list_scenarios.
-- Read info.status for retention and info.score for decision quality. The advanced judge is separate.
+- Use observation.aside for an optional follow-up. Read info.status for retention and info.score for decision quality. The advanced judge is separate.
 
 ## Agent entry points
 

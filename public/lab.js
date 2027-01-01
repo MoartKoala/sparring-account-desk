@@ -521,4 +521,9 @@ byId("back").addEventListener("click", resume);
 byId("resume").addEventListener("click", resume);
 
 byId("toolbar").hidden = false;
-request(initial);
+request(initial).then(() => {
+  const view = new URL(location.href).searchParams.get('open');
+  if (!session) return;
+  if (['team','cases','book','vault','journey'].includes(view)) byId('open-'+view).click();
+  if (view==='compare') byId('compare').click();
+});
