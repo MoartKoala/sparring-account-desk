@@ -37,7 +37,9 @@ You can interrupt a proposal to ask a question, then finish it in a later reply.
 | Onboarding | Request the right person’s approval and limit records to anonymous totals. |
 | Account management | Respect the live order and the team’s capacity when work is added. |
 | Crisis management | Report one verified visit count, separate repeat scans and address outstanding commitments. |
-| Renewal | Ask for fresh consent to a feasible package with a review date. Earlier decisions influence retention. |
+| Renewal | Ask for fresh consent, feasible terms and a review date. |
+
+A repeat requires trust of at least 3 out of 5 and no open commitments. Naming the existing one-ad package and its price has the same effect as saying “the same package”. At trust 2, a one-ad proposal needs a midweek review and any missed commitments must be addressed. The English rules recognize an explicit midweek or Wednesday review. An ad for a midweek special alone does not establish a review date.
 
 ## Try a controlled comparison
 
