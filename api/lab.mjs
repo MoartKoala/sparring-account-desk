@@ -1,3 +1,4 @@
+import {lifecycle} from '../lib/lifecycle.mjs';
 import {evaluateRequest} from '../lib/service.mjs';
 import {InputError} from '../lib/actions.mjs';
 
@@ -40,6 +41,7 @@ export default {
     try {
       const body=await readBody(request);
       if (!body) return json({error:'Requests must fit in 12 KiB.'},413);
+      if (body.level==='story') return json(lifecycle(body));
       return json(await evaluateRequest(body));
     } catch (err) {
       if (err instanceof InputError) return json({error:err.message},400);
