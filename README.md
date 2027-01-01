@@ -1,6 +1,8 @@
 # Sparring · Account Desk
 
-An agency client wants last week’s lead count, a few extra ads and a promise about next week. Sales disputes the report. Can the account manager give a useful answer without inventing a number or committing the team to unauthorized work?
+A coffee shop just opened. Maya has $500 and too many empty tables. What would you ask before selling her a campaign? Win the work, get permission to launch, and find out whether she wants a second week.
+
+**Client journey** starts at the first message. **Advanced desk** opens the existing evaluation environment. An agency client wants last week’s lead count, a few extra ads and a promise about next week. Sales disputes the report. Can the account manager give a useful answer without inventing a number or committing the team to unauthorized work?
 
 **Future AGI Hacks · Problem 01, Real business problems · Track 05, Best RL environment.** A person or a program can practice the same job in twelve synthetic briefs. Each episode has a twelve-turn limit. A successful reply must match the current evidence, authority, follow-up plan and calendar.
 
@@ -18,7 +20,17 @@ npm test
 npm start
 ```
 
-Open [the practice desk](http://127.0.0.1:4173/). Use **Advanced cases** for a specific brief or **New variation** for fresh figures. A seed reproduces the starting conditions. The application binds to loopback. Run the commands below in a second terminal.
+Open [Client journey](http://127.0.0.1:4173/). Choose a reply to start. Your decisions follow the same owner through discovery, pitch, negotiation, closing, onboarding, account management, a crisis and renewal. You can lose the deal early. Try a bakery or a plant shop, or change the timing, reviewer and numbers with **New variation**. These are scripted synthetic cases with three choices per meeting. The browser keeps the current attempt in session storage. A restart clears the attempt. Nothing is sent to a real client.
+
+**Try one change.** Pitch a measured trial and report the verified visits. At the end, replay from **Pitch**, promise a specific number of visits and leave the promise open when signing. Report the same verified figure without acknowledging the guarantee. Ask to repeat the trial. The owner now has an unresolved staffing cost. Replay the crisis and take responsibility to see whether the owner stays.
+
+**Scoring.** Each supported decision earns 10 points. A renewal adds 10. Trust begins at 3 out of 5. Misses cost one trust point, while good first contact, discovery and crisis handling can rebuild it. A straight renewal needs at least 3 and no open commitments. A corrective proposal with a midweek review needs at least 2. The outcome and score are separate. The old and new outcomes can be compared after replaying a meeting.
+
+**Bring an agent.** In MCP practice, read `list_scenarios.story`, then call `start_episode` with `{"level":"story","seed":0}`. For each `take_action`, pass the episode ID, current turn and one action copied from `observation.choices`. Read `get_result` after `done`. For HTTP, POST `{"level":"story","seed":0,"actions":[]}` to `/api/lab` with JSON content type. Append each chosen action to the array and replay. The server rebuilds the account and rejects extra fields, unavailable options and moves after the end. Seeds 0, 1 and 2 start the three shops. MCP keeps the history on the server. HTTP supports branching. The journey has its own deterministic rubric and is outside the twelve-task judge, trace and training results below.
+
+## Advanced desk
+
+Open [Advanced desk](http://127.0.0.1:4173/?mode=desk) for the original Hard 17 walkthrough, benchmarks and team tools. Use **Advanced cases** for a specific brief or **New variation** for fresh figures. A seed reproduces the starting conditions. The application binds to loopback. Run the commands below in a second terminal.
 
 | Difficulty | Four situations | What changes the decision |
 | --- | --- | --- |
