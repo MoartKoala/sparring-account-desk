@@ -68,9 +68,9 @@ npm run train
 
 ![Local comparison with one episode, nine tool calls and the corresponding ALK verdicts](docs/trace.png)
 
-## Use an MCP client
+## Practice with ChatGPT Desktop or Codex CLI
 
-After installation run `npm run mcp:check`. The connector starts a local server over stdio and tests three policies. Run `node bin/mcp-config.mjs codex` for a ready TOML block. Use `claude`, `cursor` or `openbot` for JSON. Follow the [client guide](docs/mcp.md) to connect your agent, try a sample request or pin a single judged attempt.
+Start a new conversation and let your agent handle a fictional client. The [connection guide](docs/mcp.md) covers the shared local configuration, a first prompt and how to check the result. Run `npm run mcp:check` to check the connection independently of a model.
 
 ## Connect an independent agent
 
