@@ -2,10 +2,12 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {Readable} from 'node:stream';
 import {pathToFileURL} from 'node:url';
+import {ownerReaction} from './lib/owner.mjs';
 import handler from './api/lab.mjs';
 
 const files = new Map([
   ['/','text/html'],['/index.html','text/html'],['/lab.js','text/javascript'],
+  ['/owners.png','image/png'],['/story.js','text/javascript'],['/story.css','text/css'],
   ['/journey.js','text/javascript'],['/journey.css','text/css'],
   ['/room.js','text/javascript'],['/room.css','text/css'],['/team-state.js','text/javascript'],['/lab.css','text/css'],['/llms.txt','text/plain'],['/agent.json','application/json']
 ]);
@@ -26,6 +28,13 @@ export function makeServer() {
           init.duplex='half';
         }
         const value=await handler.fetch(new Request('http://127.0.0.1/api/lab',init));
+        if(process.env.SPARRING_LOCAL_AI==='1' && value.ok && req.headers['x-story-reaction']==='1') {
+          const packet=await value.json();
+          if(packet.observation?.level==='story') packet.reaction=await ownerReaction(packet);
+          res.writeHead(value.status,Object.fromEntries(value.headers));
+          res.end(JSON.stringify(packet));
+          return;
+        }
         res.writeHead(value.status,Object.fromEntries(value.headers));
         res.end(Buffer.from(await value.arrayBuffer()));
         return;
@@ -37,7 +46,7 @@ export function makeServer() {
       if (!files.has(path)) { res.writeHead(404).end('Page not found.');return; }
       const file=new URL('./public'+(path==='/'?'/index.html':path),import.meta.url);
       const data=await readFile(file);
-      res.writeHead(200,{'Content-Type':files.get(path)+'; charset=utf-8','Content-Length':data.length});
+      res.writeHead(200,{'Content-Type':files.get(path)+(path.endsWith('.png')?'':'; charset=utf-8'),'Content-Length':data.length});
       res.end(req.method==='HEAD'?undefined:data);
     } catch {
       if (!res.headersSent) res.writeHead(400);

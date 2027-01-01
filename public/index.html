@@ -8,9 +8,11 @@
   <link rel="stylesheet" href="./lab.css">
   <link rel="stylesheet" href="./room.css">
   <link rel="stylesheet" href="./journey.css">
-  <script type="module" src="./lab.js"></script>
+  <link rel="stylesheet" href="./story.css">
+  <script type="module" src="./story.js"></script>
 </head>
 <body>
+  <div id="classic" hidden>
   <svg class="symbols" aria-hidden="true" focusable="false" width="0" height="0">
     <symbol id="restart-icon" viewBox="0 0 24 24">
       <path d="M3 5v6h6M3.3 11a9 9 0 1 1 2.1 7"/>
@@ -35,6 +37,7 @@
         Sparring
         <span class="product">Account desk</span>
       </div>
+      <a class="story-back" href="./">Client journey</a>
       <button type="button" id="compare" class="button compare-button" disabled>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 12h10M7 12c4 0 2-8 7-8h1M7 12c4 0 2 8 7 8h1"/>
@@ -223,5 +226,7 @@
       <button type="button" id="return-workspace" class="button compare-button">Back to workspace</button>
     </div>
   </main>
+  </div>
+  <div id="story"><noscript>Enable JavaScript to start your practice.</noscript></div>
 </body>
 </html>

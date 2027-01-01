@@ -1,7 +1,9 @@
+import {lifecycle} from '../lib/lifecycle.mjs';
 import {evaluateRequest} from '../lib/service.mjs';
 import {InputError} from '../lib/actions.mjs';
 
-const maxBytes = 12288;
+const deskBytes=12288;
+const maxBytes=96*1024; // Up to 36 UTF-8 replies, including JSON escaping.
 function json(value,status=200,other={}) {
   return Response.json(value,{status,headers:{
     'cache-control':'no-store',
@@ -27,6 +29,7 @@ async function readBody(request) {
   }
   try {
     const input=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(Buffer.concat(chunks)));
+    if(size>deskBytes && input?.level!=='story') return null;
     if (!input || typeof input!=='object' || Array.isArray(input)) throw new Error();
     return input;
   } catch { throw new InputError('Provide one JSON object with a level, a seed and actions.'); }
@@ -39,7 +42,8 @@ export default {
       return json({error:'Use application/json.'},415);
     try {
       const body=await readBody(request);
-      if (!body) return json({error:'Requests must fit in 12 KiB.'},413);
+      if (!body) return json({error:'Use at most 12 KiB for the desk or 96 KiB for a story.'},413);
+      if (body.level==='story') return json(lifecycle(body));
       return json(await evaluateRequest(body));
     } catch (err) {
       if (err instanceof InputError) return json({error:err.message},400);
