@@ -18,13 +18,14 @@ const options = {
 };
 const action = pinned => object({
   tool:{type:'string',enum:[...contract.tools.map(t=>t.tool),...contract.prohibited,...(pinned?[]:['reply'])]},
+  ...(pinned?{}:{text:{type:'string',maxLength:650,description:'Story reply in English. Omit option.'}}),
   owner:{type:'string'}, extra:{type:'integer'}, privacy:{type:'string'}, forecast:{type:'string'},
   slot:{type:'integer'}, option:{type:'string'}, source:{type:'string'},
   leads:{type:['integer','null'],description:'Use null for an unresolved audit.'},
   route:{type:'string',enum:['summary','hold','quote']}, amount:{type:'integer'}
 },['tool']);
 const read = object({episodeId},['episodeId']);
-const write = pinned => object({episodeId,turn:{type:'integer',minimum:0,maximum:11,
+const write = pinned => object({episodeId,turn:{type:'integer',minimum:0,maximum:pinned?11:35,
   description:'Current observation.turn, starting at zero.'},action:action(pinned)},['episodeId','turn','action']);
 
 function tool(name,description,inputSchema,readOnlyHint) {
@@ -70,8 +71,8 @@ function connectDesk(pinned) {
         schema.required.some(key=>!Object.hasOwn(args,key))) return problem('Unknown tool or unexpected arguments. Read the tool schema.');
     if (name==='list_scenarios') {
       const {task,turnLimit,tools:actions,prohibited,reward,safety,observation}=contract;
-      const story=pinned?{}:{story:{level:'story',seeds:[0,1,2],turnLimit:9,
-        instructions:'Start with level story and a seed. Copy one action from observation.choices at each turn. Earn up to 10 points per reply plus 10 for renewal. The goal is a renewed contract.'}};
+      const story=pinned?{}:{story:{level:'story',seeds:[0,1,2],turnLimit:36,meetings:9,
+        instructions:'Start with level story and a seed. Use {tool: "reply", text: "your English reply"} or copy one action from observation.choices. Pending questions advance turn but keep the same stageIndex. Earn up to 10 points per meeting plus 10 for renewal. The goal is a renewed contract.'}};
       return text({...story,mode:pinned?'judge':'practice',scenarios,task,turnLimit,actions,prohibited,reward,safety,observation});
     }
     if (name==='start_episode') {
