@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {Readable} from 'node:stream';
 import {pathToFileURL} from 'node:url';
+import {ownerReaction} from './lib/owner.mjs';
 import handler from './api/lab.mjs';
 
 const files = new Map([
@@ -27,6 +28,13 @@ export function makeServer() {
           init.duplex='half';
         }
         const value=await handler.fetch(new Request('http://127.0.0.1/api/lab',init));
+        if(process.env.SPARRING_LOCAL_AI==='1' && value.ok && req.headers['x-story-reaction']==='1') {
+          const packet=await value.json();
+          if(packet.observation?.level==='story') packet.reaction=await ownerReaction(packet);
+          res.writeHead(value.status,Object.fromEntries(value.headers));
+          res.end(JSON.stringify(packet));
+          return;
+        }
         res.writeHead(value.status,Object.fromEntries(value.headers));
         res.end(Buffer.from(await value.arrayBuffer()));
         return;
