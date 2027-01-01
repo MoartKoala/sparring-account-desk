@@ -341,3 +341,26 @@ test('No credit from an uncertain total or late approval across 36 different bri
     assert.equal(wrong.info.status,'cancelled');
   }
 });
+
+test('Deferring work for a bigger budget does not earn discovery credit',()=>{
+  for(const text of [
+    "Our smallest project costs $900. Let's talk when you can spend more.",
+    'Give me a call when you can afford more.',
+    'Let’s talk again once you have a larger budget.',
+    'Come back when your budget increases.'
+  ]){
+    const p=at(0,text);
+    assert.equal(p.trace[0].decision,'decline',text);
+    assert.equal(p.info.score,0);
+    assert.equal(p.info.status,'lost');
+  }
+  for(const text of ['When can you spend more?', 'When will you have more money?',
+    'When do you need more budget?', 'When can you invest more in ads?']){
+    assert.equal(decide(0,text),null,text);
+  }
+  for(const text of ['Before you spend more, when are your tables empty?',
+    'No need to wait until you have more money. When do you need more visitors?',
+    'I can work with that budget. Which hours are quietest?']){
+    assert.equal(decide(0,text),'listen',text);
+  }
+});
