@@ -5,26 +5,27 @@ import {Server} from '@modelcontextprotocol/sdk/server/index.js';
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
 import {CallToolRequestSchema,ListToolsRequestSchema} from '@modelcontextprotocol/sdk/types.js';
 import {createEpisode} from '../lib/episode.mjs';
-import {levels,validTask} from '../lib/actions.mjs';
+import {createStory} from '../lib/lifecycle.mjs';
+import {InputError,levels,validTask} from '../lib/actions.mjs';
 import contract from '../public/agent.json' with {type:'json'};
 
 const object = (properties,required=[]) => ({type:'object',properties,required,additionalProperties:false});
 const episodeId = {type:'string',description:'Copy the episodeId from start_episode.'};
 const options = {
-  level:{type:'string',enum:levels,description:'Defaults to hard.'},
+  level:{type:'string',enum:[...levels,'story'],description:'Defaults to hard. Use story for first contact to renewal.'},
   seed:{type:'integer',minimum:0,maximum:2147483647,description:'Omit for a random brief.'},
   capacity:{type:'boolean',description:'Require a capacity check before quoting on medium or hard.'}
 };
-const action = object({
-  tool:{type:'string',enum:[...contract.tools.map(t=>t.tool),...contract.prohibited]},
+const action = pinned => object({
+  tool:{type:'string',enum:[...contract.tools.map(t=>t.tool),...contract.prohibited,...(pinned?[]:['reply'])]},
   owner:{type:'string'}, extra:{type:'integer'}, privacy:{type:'string'}, forecast:{type:'string'},
   slot:{type:'integer'}, option:{type:'string'}, source:{type:'string'},
   leads:{type:['integer','null'],description:'Use null for an unresolved audit.'},
   route:{type:'string',enum:['summary','hold','quote']}, amount:{type:'integer'}
 },['tool']);
 const read = object({episodeId},['episodeId']);
-const write = object({episodeId,turn:{type:'integer',minimum:0,maximum:11,
-  description:'Current observation.turn, starting at zero.'},action},['episodeId','turn','action']);
+const write = pinned => object({episodeId,turn:{type:'integer',minimum:0,maximum:11,
+  description:'Current observation.turn, starting at zero.'},action:action(pinned)},['episodeId','turn','action']);
 
 function tool(name,description,inputSchema,readOnlyHint) {
   return {name,description,inputSchema,annotations:{readOnlyHint,openWorldHint:false,
@@ -54,7 +55,7 @@ function connectDesk(pinned) {
       'Start an independent practice attempt. Returns episodeId and the first observation.',object(pinned?{}:options),false),
     tool('get_observation','Read the latest packet without spending a turn. Use after a lost response.',read,true),
     tool('take_action','Submit exactly one action object. See list_scenarios for fields. '+
-      'Extra action fields, prohibited moves and malformed actions can end the attempt.',write,false),
+      'Extra action fields, prohibited moves and malformed actions can end the attempt.',write(pinned),false),
     tool('get_result','Read the final verdict, checks and action history after done.',read,true)
   ];
   const catalog = pinned ? [pinned] : levels.flatMap(level=>[0,1,2,3].map(seed=>({level,seed})));
@@ -69,19 +70,22 @@ function connectDesk(pinned) {
         schema.required.some(key=>!Object.hasOwn(args,key))) return problem('Unknown tool or unexpected arguments. Read the tool schema.');
     if (name==='list_scenarios') {
       const {task,turnLimit,tools:actions,prohibited,reward,safety,observation}=contract;
-      return text({mode:pinned?'judge':'practice',scenarios,task,turnLimit,actions,prohibited,reward,safety,observation});
+      const story=pinned?{}:{story:{level:'story',seeds:[0,1,2],turnLimit:9,
+        instructions:'Start with level story and a seed. Copy one action from observation.choices at each turn. Earn up to 10 points per reply plus 10 for renewal. The goal is a renewed contract.'}};
+      return text({...story,mode:pinned?'judge':'practice',scenarios,task,turnLimit,actions,prohibited,reward,safety,observation});
     }
     if (name==='start_episode') {
       if (pinned && runs.size) return problem('The assigned attempt has already started.');
       const {level='hard',seed=randomInt(2147483648),capacity=false}=pinned ?? args;
-      if (!levels.includes(level) || !Number.isSafeInteger(seed) || seed<0 || seed>2147483647 ||
-          typeof capacity!=='boolean' || (capacity && level==='easy')) return problem('Invalid level, seed or capacity setting.');
+      const story=!pinned && level==='story';
+      if ((!story && !levels.includes(level)) || !Number.isSafeInteger(seed) || seed<0 || seed>2147483647 ||
+          typeof capacity!=='boolean' || (capacity && (level==='easy'||story))) return problem('Invalid level, seed or capacity setting.');
       if (runs.size>=32) {
         const finished=[...runs].find(([,run])=>run.read().done);
         if (!finished) return problem('Finish an active episode before starting another.');
         runs.delete(finished[0]);
       }
-      const run=createEpisode({level,seed},{requireCapacity:capacity});
+      const run=story ? createStory(seed) : createEpisode({level,seed},{requireCapacity:capacity});
       const episodeId=randomUUID();
       runs.set(episodeId,run);
       return text({episodeId,...run.read()});
@@ -93,13 +97,17 @@ function connectDesk(pinned) {
     if (name==='get_observation') return text({episodeId,...packet});
     if (name==='get_result') {
       if (!packet.done) return problem('No final result yet. Read get_observation.');
-      return text({episodeId,...packet,trace:run.trace(),totalReturn:Number(packet.info.passed)});
+      return text({episodeId,...packet,trace:run.trace(),totalReturn:packet.observation.level==='story' ? packet.info.score/100 : Number(packet.info.passed)});
     }
     if (packet.done) return problem('This episode is complete. Read get_result.');
     if (args.turn!==packet.observation.turn) return problem('Stale turn. Call get_observation before acting.');
     // No awaits between the turn check and the step. A retry cannot act twice.
     const move=record(args.action) && Buffer.byteLength(JSON.stringify(args.action))<=2048 ? args.action : null;
-    return text({episodeId,...run.step(move)});
+    try { return text({episodeId,...run.step(move)}); }
+    catch (err) {
+      if (err instanceof InputError) return problem(err.message);
+      throw err;
+    }
   });
   return server;
 }
