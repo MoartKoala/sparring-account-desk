@@ -106,7 +106,7 @@ test('HTTP and MCP run the same story, isolate attempts and reject injected resu
   for(const body of [{...task(),score:100},task(['renew']),task(['decline','count']),task([],null)])
     assert.equal((await post(body)).status,400);
   await withDesk([],async call=>{
-    assert.equal((await call('list_scenarios')).story.turnLimit,9);
+    assert.equal((await call('list_scenarios')).story.turnLimit,36);
     await call('start_episode',{level:'story',capacity:true},true);
     const args={level:'story',seed:0};
     const {episodeId}=await call('start_episode',args);
