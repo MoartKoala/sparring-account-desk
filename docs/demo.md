@@ -1,6 +1,6 @@
 # Can you trust 185 leads?
 
-Start from the [setup instructions](../README.md). Use synthetic data only. Open the desk in a fresh tab at Hard, seed 17. Keep a second terminal ready in the project folder. Use a large, legible font. Leave the last ten seconds free for transitions.
+Start from the [setup instructions](../README.md). Use synthetic data only. Open [Advanced desk](http://127.0.0.1:4173/?mode=desk) in a fresh tab at Hard, seed 17. Keep a second terminal ready in the project folder. Use a large, legible font. Leave the last ten seconds free for transitions.
 
 ## 0:00 to 0:20 · The disputed report
 

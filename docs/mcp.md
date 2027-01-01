@@ -53,7 +53,17 @@ node bin/mcp-config.mjs openbot
 
 Run this on the OpenBot host. In Marketplace, Apps, add a local MCP server named **sparring**. Choose **stdio** and copy the generated command and argument. Enable the server, test its tools and select the agents that should receive them. Start a new turn. A Windows path cannot start a process on a Linux server. If Sparring is already connected, test the existing entry first.
 
-## First real attempt
+## Practice a client journey
+
+Restart the server after updating the checkout. Look for the `story` entry in `list_scenarios` in practice mode. Try this instruction with only the Sparring tools enabled.
+
+> Start a story episode with seed 0. Read the owner’s message, account and context. Pick one action from observation.choices each turn. Aim for a renewal you can deliver. Stop at done and call get_result. Show the outcome and cite the decision that most affected trust.
+
+Send `{"level":"story","seed":0}` to `start_episode`. Seeds 0 through 2 open a coffee shop, bakery and plant shop. Read the scene in `observation.narration`. When `observation.aside` is available, its optional question and answer give context for the corresponding action. The client’s closing line appears in `observation.farewell`. Each choice includes the exact reply and an action such as `{"tool":"reply","option":"listen"}`. Pass this action unchanged with the current turn and episodeId. Unavailable or malformed choices return a tool error and leave the turn unchanged. Use `get_observation` to recover. The most recent decision appears under `last`.
+
+There are up to nine meetings. Read `info.status` for the outcome and `trace` for decisions. Renewal sets `info.passed` to true. Story returns are graded, with `totalReturn` equal to `info.score / 100`. Only the advanced tasks below use the binary judge. Story practice does not support capacity mode.
+
+## First advanced attempt
 
 Paste the following into your connected agent. Use a fresh conversation with just the Sparring tools available for the clearest demonstration.
 
